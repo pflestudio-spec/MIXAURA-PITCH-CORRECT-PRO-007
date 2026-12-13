@@ -1,0 +1,54 @@
+name: Build Mix Aura Pitch Correct (Windows x64)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "native/MixAura-Pitch-Corrector/**"
+      - ".github/workflows/build-pitch-correct.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Configure x64 Release
+        shell: pwsh
+        run: cmake -S native/MixAura-Pitch-Corrector -B build -A x64 -DMIXAURA_PITCH_BUILD_TESTS=ON
+
+      - name: Build VST3 and DSP tests
+        shell: pwsh
+        run: cmake --build build --config Release --parallel 2
+
+      - name: Run DSP tests
+        shell: pwsh
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Package VST3
+        shell: pwsh
+        run: |
+          $plugin = Get-ChildItem -Path build -Recurse -Directory -Filter "*.vst3" | Select-Object -First 1
+          if (-not $plugin) { throw "VST3 bundle was not found after a successful build." }
+          Compress-Archive -Path $plugin.FullName -DestinationPath "$env:RUNNER_TEMP/MixAura-Pitch-Correct-VST3-Windows-x64.zip" -Force
+
+      - name: Package complete source
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "native/MixAura-Pitch-Corrector" -DestinationPath "$env:RUNNER_TEMP/MixAura-Pitch-Correct-FONTE.zip" -Force
+
+      - name: Upload VST3 and source packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: MixAura-Pitch-Correct-Windows-x64
+          path: |
+            ${{ runner.temp }}/MixAura-Pitch-Correct-VST3-Windows-x64.zip
+            ${{ runner.temp }}/MixAura-Pitch-Correct-FONTE.zip
+          if-no-files-found: error
+          retention-days: 30
