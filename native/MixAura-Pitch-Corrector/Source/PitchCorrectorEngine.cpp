@@ -10,7 +10,7 @@ constexpr float pi = 3.14159265358979323846f;
 constexpr float yinThreshold = 0.15f;
 constexpr int analysisIntervalMs = 20;
 
-constexpr bool noteAllowed(int note, Scale scale) noexcept {
+bool noteAllowed(int note, Scale scale) noexcept {
     static constexpr bool major[12] =
         { true, false, true, false, true, true, false, true, false, true, false, true };
     static constexpr bool minor[12] =
